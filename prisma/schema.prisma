@@ -1,0 +1,96 @@
+// Este es tu archivo schema.prisma
+// Asegúrate de ejecutar `npx prisma migrate dev` después de actualizarlo.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================================
+// AUTENTICACIÓN Y ROLES
+// ==========================================================
+
+model Rol {
+  id          Int      @id @default(autoincrement())
+  nombre_rol  String   @unique // Ej: "Doctor", "Administrador"
+  descripcion String?
+  
+  personal Personal[]
+}
+
+model Personal {
+  id          Int      @id @default(autoincrement())
+  auth_uid    String   @unique // UID de Firebase para login. Clave de la DB clínica.
+  nombre      String
+  apellido    String
+  email       String   @unique
+  activo      Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+  
+  rol_id      Int
+  rol         Rol      @relation(fields: [rol_id], references: [id])
+  
+  consultasAsignadas Consulta[] @relation("DoctorConsultas")
+}
+
+// ==========================================================
+// MODELOS CLÍNICOS EXISTENTES
+// ==========================================================
+
+model Paciente {
+  id             Int        @id @default(autoincrement())
+  nombre         String
+  apellido       String
+  rut            String     @unique
+  fecha_nacimiento DateTime?
+  telefono       String?
+  email          String?
+  direccion      String?
+  activo         Boolean    @default(true)
+  created_at     DateTime   @default(now())
+  
+  // CORRECCIÓN: Añadir el valor @default(now()) para evitar errores en filas existentes
+  updated_at     DateTime   @default(now()) @updatedAt 
+
+  consultas Consulta[]
+}
+
+
+model Consulta {
+  id                Int      @id @default(autoincrement())
+  fecha_hora        DateTime 
+  motivo_consulta   String   @db.Text
+  diagnostico       String?  @db.Text
+  tratamiento       String?  @db.Text
+  receta            String?  @db.Text 
+  estado            String   @default("Pendiente") 
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  paciente_id Int
+  paciente    Paciente @relation(fields: [paciente_id], references: [id])
+
+  doctor_id Int
+  doctor    Personal @relation("DoctorConsultas", fields: [doctor_id], references: [id])
+}
+
+// ==========================================================
+// BASE DE DATOS PARA PROYECTOS COLABORATIVOS (No modificar)
+// ==========================================================
+
+model Artifacts {
+  id String @id @default(cuid())
+  appId String
+  collectionName String
+  documentId String
+  data Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([appId, collectionName, documentId])
+}
